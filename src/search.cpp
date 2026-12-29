@@ -1872,8 +1872,17 @@ Value Search::Worker::qsearch(Position& pos, Stack* ss, Value alpha, Value beta)
             if (!capture)
                 continue;
 
-            // Do not search moves with bad enough SEE values
-            if (!pos.see_ge(move, -74))
+            // Do not search moves with bad enough SEE values. Captures with a poor
+            // track record have to win more.
+            int seeMargin = -74;
+            if (!ss->inCheck && move.type_of() == NORMAL)
+            {
+                const int captHist =
+                  capture_entry(captureHistory, pos, move, pos.threats_by(ALL_PIECES));
+                seeMargin += std::clamp(-captHist / 16, -64, 200);
+            }
+
+            if (!pos.see_ge(move, seeMargin))
                 continue;
         }
 
